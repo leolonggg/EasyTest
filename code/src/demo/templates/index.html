@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>学生管理系统</title>
+  <link rel="icon" href="{{ url_for('static', filename='cap.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='student.css') }}">
+  <script src="{{ url_for('static', filename='student.js') }}" defer></script>
+</head>
+<body>
+{% macro icon(name) -%}
+<svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="#{{ name }}"/></svg>
+{%- endmacro %}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="cap" d="M2 9l10-5 10 5-10 5z M6 11v6q6 5 12 0v-6 M22 9v7"/>
+    <path id="open" d="M10 5H5v14h14v-5M14 4h6v6M20 4L10 14"/>
+    <path id="user" d="M5 21v-2a7 5 0 0 1 14 0v2 M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0"/>
+    <path id="group" d="M2 20v-1a6 5 0 0 1 12 0v1 M12 7.5a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0 M16 4a3.5 3.5 0 0 1 0 7 M17 14q5 1 5 6"/>
+    <path id="check" d="M9 5H4v16h16V5h-5 M9 3h6v4H9z M8 14l3 3 5-6"/>
+    <path id="plus" d="M12 4v16M4 12h16"/>
+    <path id="search" d="M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6"/>
+    <path id="refresh" d="M20 10a8 8 0 1 0 0 5 M20 4v6h-6"/>
+    <path id="close" d="M5 5l14 14M19 5L5 19"/>
+    <path id="trash" d="M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7"/>
+  </defs>
+</svg>
+<header>
+  <nav class="wrap">
+    <div class="brand"><span>{{ icon('cap') }}</span>学生管理系统</div>
+    <a target="_blank" rel="noopener" href="http://127.0.0.1:8501">EasyTest<span> 测试平台</span>{{ icon('open') }}</a>
+    {% if username %}
+      <span class="account">{{ username }}</span><button id="logout" class="outline">退出</button>
+    {% else %}
+      <button id="signin" class="outline">{{ icon('user') }}登录</button>
+    {% endif %}
+  </nav>
+</header>
+<main class="wrap">
+  <section class="banner">
+    <div class="row">
+      <h1>学生工作台</h1>
+      <span class="mode {{ 'bug' if bug }}">{{ '缺陷模式' if bug else '正常模式' }}</span>
+    </div>
+    <p>管理学生名册，按百分制判定成绩等级。</p>
+  </section>
+  <div class="grid">
+    <section class="panel">
+      <div class="row">
+        <h2>{{ icon('group') }}学生名册</h2>
+        <button id="newStudent">{{ icon('plus') }}添加学生</button>
+      </div>
+      <form id="searchForm">
+        <label class="field">{{ icon('search') }}<input type="search" name="sid" placeholder="输入学号，如 1001" aria-label="查询学号"></label>
+        <button class="outline" type="submit">查询</button>
+        <button class="outline" id="reload" type="button" title="刷新全部学生" aria-label="刷新全部学生">{{ icon('refresh') }}</button>
+      </form>
+      <div class="tablebox">
+        <table>
+          <thead><tr><th>学号</th><th>姓名</th><th>操作</th></tr></thead>
+          <tbody id="roster"></tbody>
+        </table>
+        <p id="empty" hidden></p>
+      </div>
+      <div class="row foot"><span id="summary" role="status"></span>
+        <button class="text" id="all" hidden>查看全部</button>
+      </div>
+    </section>
+    <section class="panel">
+      <h2>{{ icon('check') }}成绩判定</h2>
+      <form id="gradeForm">
+        <label for="score">考试成绩</label>
+        <div class="row">
+          <div class="field"><input id="score" type="number" min="0" max="100" step="1" required value="60"><span>分</span></div>
+          <button type="submit">判定等级</button>
+        </div>
+      </form>
+      <output id="gradeResult" for="score" aria-live="polite">输入 0–100 的整数，查看成绩等级</output>
+      <h3>成绩等级标准</h3>
+      <div class="scale">
+        <span>不及格<b>0–59</b></span><span>及格<b>60–69</b></span><span>中等<b>70–79</b></span><span>良好<b>80–89</b></span><span>优秀<b>90–100</b></span>
+      </div>
+    </section>
+  </div>
+  <p class="note">本地演示数据仅在本次服务运行期间保留，重启后恢复初始名册。</p>
+</main>
+<dialog id="loginDialog" aria-labelledby="loginTitle">
+  <form id="loginForm">
+    <div class="row"><h2 id="loginTitle">用户登录</h2><button class="text" type="button" data-close aria-label="关闭">{{ icon('close') }}</button></div>
+    <p>演示账号 admin，密码 123456</p>
+    <label>用户名<input name="username" autocomplete="username" value="admin" required></label>
+    <label>密码<input name="password" type="password" autocomplete="current-password" required autofocus></label>
+    <p role="alert" hidden></p>
+    <button type="submit">登录</button>
+  </form>
+</dialog>
+<dialog id="studentDialog" aria-labelledby="studentTitle">
+  <form id="studentForm">
+    <div class="row"><h2 id="studentTitle">添加学生</h2><button class="text" type="button" data-close aria-label="关闭">{{ icon('close') }}</button></div>
+    <label>学号<input name="sid" placeholder="例如 1002" required autofocus></label>
+    <label>姓名<input name="studentName" placeholder="请输入姓名" required></label>
+    <p role="alert" hidden></p>
+    <button type="submit">确认添加</button>
+  </form>
+</dialog>
+<dialog id="removeDialog" aria-labelledby="removeTitle">
+  <form id="removeForm">
+    <h2 id="removeTitle">删除学生</h2>
+    <p id="removeText"></p>
+    <p role="alert" hidden></p>
+    <div class="row"><button class="outline" type="button" data-close autofocus>取消</button>
+      <button class="danger" type="submit">确认删除</button></div>
+  </form>
+</dialog>
+<template id="studentRow">
+  <tr><td></td><td><span class="avatar" aria-hidden="true"></span><span></span></td>
+    <td><button class="text remove">{{ icon('trash') }}删除</button></td></tr>
+</template>
+<div id="notice" role="status" hidden></div>
+</body>
+</html>
